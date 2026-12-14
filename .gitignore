@@ -1,0 +1,8 @@
+certs/
+.env
+*.db
+*.db-*
+app-go/bin/
+app-go/data/
+__pycache__/
+.pytest_cache/
