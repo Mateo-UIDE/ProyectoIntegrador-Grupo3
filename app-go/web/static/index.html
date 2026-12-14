@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ChatCorp: chat empresarial seguro entre la Matriz (Quito) y la Sucursal (Sangolquí).">
+  <meta name="theme-color" content="#0b5cad">
+  <title>ChatCorp – Chat empresarial</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="saltar" href="#principal">Saltar al contenido</a>
+
+  <header class="barra">
+    <h1 class="marca"><img src="favicon.svg" alt="" width="28" height="28"> ChatCorp</h1>
+    <div id="sesion" class="sesion" hidden>
+      <span id="quien" class="quien"></span>
+      <button id="btn-tamano" type="button" class="secundario" aria-pressed="false" title="Aumentar el tamaño de la letra">A+</button>
+      <button id="btn-salir" type="button" class="secundario">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <div id="aviso-red" class="aviso-red" role="status" hidden>Sin conexión con el servidor. Reintentando…</div>
+  <div id="aviso-sesion" class="aviso-sesion" role="status" hidden></div>
+
+  <main id="principal">
+    <!-- ============================== ACCESO ============================== -->
+    <section id="vista-acceso" class="tarjeta" aria-label="Acceso a ChatCorp">
+      <div class="pestanas" role="tablist" aria-label="Elegir acción">
+        <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login">Iniciar sesión</button>
+        <button type="button" role="tab" id="tab-registro" aria-selected="false" aria-controls="panel-registro" tabindex="-1">Crear cuenta</button>
+      </div>
+
+      <!-- Iniciar sesión -->
+      <div id="panel-login" role="tabpanel" aria-labelledby="tab-login">
+        <form id="form-login" novalidate>
+          <div class="campo">
+            <label for="login-usuario">Usuario</label>
+            <input id="login-usuario" name="username" autocomplete="username" autocapitalize="none"
+                   spellcheck="false" maxlength="64" required aria-describedby="login-usuario-error">
+            <p id="login-usuario-error" class="error-campo" aria-live="polite"></p>
+          </div>
+          <div class="campo">
+            <label for="login-clave">Contraseña</label>
+            <div class="con-boton">
+              <input id="login-clave" name="password" type="password" autocomplete="current-password"
+                     maxlength="128" required aria-describedby="login-clave-error login-mayus">
+              <button type="button" class="ver-clave" data-para="login-clave" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+            </div>
+            <p id="login-mayus" class="advertencia" hidden>Bloq Mayús está activado.</p>
+            <p id="login-clave-error" class="error-campo" aria-live="polite"></p>
+          </div>
+          <button type="submit" id="btn-entrar" class="principal">Entrar</button>
+          <p id="msg-login" class="aviso" role="alert"></p>
+        </form>
+      </div>
+
+      <!-- Crear cuenta -->
+      <div id="panel-registro" role="tabpanel" aria-labelledby="tab-registro" hidden>
+        <form id="form-registro" novalidate>
+          <div class="campo">
+            <label for="reg-usuario">Nombre de usuario</label>
+            <input id="reg-usuario" name="username" autocomplete="username" autocapitalize="none"
+                   spellcheck="false" maxlength="32" required aria-describedby="reg-usuario-ayuda reg-usuario-error">
+            <p id="reg-usuario-ayuda" class="ayuda">Use nombre.apellido, sin tildes ni espacios. Ejemplo: <strong>ana.perez</strong>. No use su correo.</p>
+            <p id="reg-usuario-error" class="error-campo" aria-live="polite"></p>
+          </div>
+          <div class="campo">
+            <label for="reg-clave">Contraseña</label>
+            <div class="con-boton">
+              <input id="reg-clave" name="password" type="password" autocomplete="new-password"
+                     maxlength="128" required aria-describedby="reg-reglas reg-mayus reg-clave-error">
+              <button type="button" class="ver-clave" data-para="reg-clave" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+            </div>
+            <ul id="reg-reglas" class="reglas" aria-label="Requisitos de la contraseña">
+              <li data-regla="largo">Al menos 10 caracteres</li>
+              <li data-regla="mayus">Una letra mayúscula</li>
+              <li data-regla="minus">Una letra minúscula</li>
+              <li data-regla="numero">Un número</li>
+              <li data-regla="usuario">No contiene su nombre de usuario</li>
+            </ul>
+            <p id="reg-mayus" class="advertencia" hidden>Bloq Mayús está activado.</p>
+            <p id="reg-clave-error" class="error-campo" aria-live="polite"></p>
+          </div>
+          <div class="campo">
+            <label for="reg-clave2">Repita la contraseña</label>
+            <input id="reg-clave2" type="password" autocomplete="new-password" maxlength="128" required
+                   aria-describedby="reg-clave2-error">
+            <p id="reg-clave2-error" class="error-campo" aria-live="polite"></p>
+          </div>
+          <div class="campo">
+            <label for="reg-sede">Sede en la que trabaja</label>
+            <select id="reg-sede" name="sede" required aria-describedby="reg-sede-error">
+              <option value="" selected disabled>Seleccione su sede</option>
+              <option value="matriz">Matriz (Quito)</option>
+              <option value="sucursal">Sucursal (Sangolquí)</option>
+            </select>
+            <p id="reg-sede-error" class="error-campo" aria-live="polite"></p>
+          </div>
+          <button type="submit" id="btn-registrar" class="principal">Crear cuenta</button>
+          <p id="msg-registro" class="aviso" role="alert"></p>
+        </form>
+      </div>
+
+      <p class="nota">Sus mensajes se guardan cifrados. Los chats privados solo los ven sus dos participantes:
+        la administración no puede leerlos. Las acciones de los administradores quedan registradas.</p>
+    </section>
+
+    <!-- ============================== CHAT ============================== -->
+    <section id="vista-chat" class="chat" hidden>
+      <nav class="lateral" aria-label="Conversaciones">
+        <h2>Canales</h2>
+        <ul id="lista-canales" class="lista-canales"></ul>
+        <h2>Mensajes privados</h2>
+        <ul id="lista-privados" class="lista-canales"></ul>
+        <p id="sin-privados" class="vacio-lateral">Aún no tiene chats privados.</p>
+        <form id="form-dm" class="form-dm">
+          <label for="dm-con">Nuevo chat privado con</label>
+          <select id="dm-con" required>
+            <option value="" selected disabled>Elija un compañero</option>
+          </select>
+          <button type="submit" class="principal">Abrir chat</button>
+        </form>
+      </nav>
+
+      <section class="conversacion" aria-labelledby="titulo-canal">
+        <header class="cab-conversacion">
+          <h2 id="titulo-canal">#general</h2>
+          <p id="desc-canal" class="desc-canal"></p>
+        </header>
+        <ol id="mensajes" class="mensajes" aria-live="polite" aria-relevant="additions" tabindex="0"
+            aria-label="Mensajes de la conversación"></ol>
+        <p id="vacio-canal" class="vacio" hidden>Todavía no hay mensajes aquí. Escriba el primero.</p>
+        <form id="form-mensaje" class="enviar" novalidate>
+          <label for="texto" class="oculto">Escriba un mensaje</label>
+          <textarea id="texto" rows="2" placeholder="Escriba un mensaje…" aria-describedby="contador ayuda-enviar"></textarea>
+          <button type="submit" id="btn-enviar" class="principal" disabled>Enviar</button>
+        </form>
+        <div class="pie-enviar">
+          <span id="ayuda-enviar">Enter para enviar · Shift + Enter para una línea nueva</span>
+          <span id="contador" class="contador" aria-live="polite">0 / 1000</span>
+        </div>
+        <p id="msg-chat" class="aviso" role="alert"></p>
+      </section>
+
+      <aside id="panel-admin" class="panel-admin" aria-labelledby="titulo-admin" hidden>
+        <h2 id="titulo-admin">Administración</h2>
+        <div class="acciones-admin">
+          <button id="btn-stats" type="button" class="secundario-claro">Actualizar estadísticas</button>
+          <button id="btn-borrar" type="button" class="peligro">Borrar historial de este canal</button>
+        </div>
+        <p id="msg-admin" class="aviso" role="status"></p>
+        <dl id="stats" class="stats"></dl>
+        <h3>Usuarios</h3>
+        <div class="tabla-scroll">
+          <table class="tabla-usuarios">
+            <caption class="oculto">Usuarios registrados</caption>
+            <thead><tr><th scope="col">Usuario</th><th scope="col">Sede</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col" title="Último inicio de sesión">Acceso</th></tr></thead>
+            <tbody id="tabla-usuarios"></tbody>
+          </table>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
