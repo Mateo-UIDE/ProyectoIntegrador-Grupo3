@@ -1,0 +1,21 @@
+id,tipo,requisito,descripcion,obtenido,estado,duracion_ms
+PI-01,Positiva,"RF-SW-01, RF-SW-03, RF-SEC-01",Registro y login a través del servidor Go; el JWT de FastAPI abre la API del chat,"201 ×3 (rol forzado a estandar), login 200, /api/me → {'username': 'ana.d2c5ee', 'rol': 'estandar', 'sede': 'matriz'}",Aprobada,491
+PI-02,Negativa,RF-SEC-01,Contraseña incorrecta y usuario inexistente reciben el mismo 401,"401 / 401, mensaje idéntico: 'Usuario o contraseña incorrectos.'",Aprobada,139
+PI-03,Positiva,RF-SW-02,Usuario de la Matriz envía al canal #general y uno de la Sucursal lo lee,201 id=1; Sucursal lo recibe (1 mensajes en el canal),Aprobada,4
+PI-04,Positiva,"RF-SW-02, RF-SEC-02",Chat privado: los dos participantes leen y escriben,canal dm:ana.d2c5ee:luis.d2c5ee: 2 mensajes; aparece en la lista de canales de luis.d2c5ee,Aprobada,6
+PI-05,Negativa,RF-SEC-02,Un tercero y el administrador NO pueden leer ni borrar el chat privado,"tercero 403, admin lectura 403, admin borrado 403",Aprobada,5
+PI-06,Negativa,RF-SEC-02,Personal de la Sucursal no accede al canal #sede-matriz,sucursal → 403; matriz → 200,Aprobada,1
+PI-07,Negativa,RF-SEC-02,Usuario estándar intenta 5 funciones de administración,"códigos [403, 403, 403, 403, 403]",Aprobada,10
+PI-08,Positiva,RF-SEC-02,"Administrador consulta usuarios, estadísticas y métricas (sin password_hash)",200/200/200; 4 usuarios; peticiones registradas=30,Aprobada,7
+PI-09,Negativa,RF-SEC-01,"Sin token, token con otra firma y token alg=none → 401 en Go y FastAPI","códigos [401, 401, 401, 401, 401, 401]",Aprobada,7
+PI-10,Negativa,RF-SEC-01,Cierre de sesión: el token deja de servir en FastAPI y en Go,"antes 200; después del logout: FastAPI 401, Go 401",Aprobada,86
+PI-11,Negativa,RF-SEC-05,Mensaje con <script> se guarda escapado; 1001 caracteres → 422,guardado como &lt;script&gt;fetch(&#39;https…; 1001 → 422; CSP activa,Aprobada,4
+PI-12,Negativa,RF-SEC-01,Bloqueo de cuenta tras 5 intentos fallidos (429 aun con la clave correcta),"[401, 401, 401, 401, 401] → 429",Aprobada,477
+PI-13,Negativa,RF-SEC-04,HTTP sin cifrar redirige a HTTPS; TLS ≥ 1.2 y HSTS,Go 308 → https://localhost:9443/api/messages; FastAPI 308; TLSv1.3; HSTS max-age=31536000; includeSubDomains,Aprobada,22
+PI-14,Positiva,RF-SEC-02 (AES),Los mensajes se guardan cifrados con AES-256-GCM en disco,"mensajes.jsonl: 4 registros, ningún texto en claro",Aprobada,0
+PI-15,Positiva,RF-SEC-03,Contraseñas solo como hash Argon2id con salt distinto,"2 hashes $argon2id$ (m=64 MiB, t=3, p=2); misma clave → hash distinto",Aprobada,1
+PI-16,Negativa,RF-SEC-02,Chat privado con un usuario que no existe: rechazado (nadie lo leería al registrarse después),"abrir 404, enviar 404: Ese usuario no existe o su cuenta está desactivada.",Aprobada,5
+PI-17,Negativa,RNF-03,Ráfaga de mensajes: se limita a 10 cada 10 s por usuario,10 × 201 y luego 429 (Retry-After),Aprobada,13
+PI-18,Negativa,RF-SEC-01,Errores de validación en español y sin devolver la contraseña escrita,"Escriba un nombre de usuario (por ejemplo, ana.perez), no un correo electrónico. | Esa contraseña es demasiado común y se adivina fácilmente. Elija otra.",Aprobada,4
+PI-19,Positiva,RF-SEC-01,Renovación de sesión: token nuevo válido y el anterior revocado,refresh 200; nuevo token 200; token anterior 401,Aprobada,102
+PI-20,Negativa,RF-SEC-05,Caracteres invisibles y de control se eliminan; ruta inexistente da 404 en JSON,guardado como 'facturafdp.exe'; invisible → 422; /api/no-existe → 404 JSON,Aprobada,3
