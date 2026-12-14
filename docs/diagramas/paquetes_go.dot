@@ -1,0 +1,23 @@
+digraph G {
+  rankdir=TB; nodesep=0.35; ranksep=0.45;
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, fillcolor="#EEF3FA", color="#3B5B8C"];
+  edge [color="#555555", fontname="DejaVu Sans", fontsize=8];
+  subgraph cluster_cmd { label="cmd/ (ejecutables)"; fontname="DejaVu Sans Bold"; fontsize=10; style=dashed; color="#999999";
+    server [label="cmd/server\nmain: arma dependencias\ny levanta HTTPS :9443"];
+    client [label="cmd/client\nstruct Cliente · ErrHTTP\nconsola + modo -bench"]; }
+  subgraph cluster_int { label="internal/ (lógica reutilizable)"; labeljust=r; fontname="DejaVu Sans Bold"; fontsize=10; style=dashed; color="#999999";
+    httpapi [label="httpapi\nServidor · Opciones · limitador\nrutas, middleware RBAC, proxy"];
+    auth [label="auth\n«interface» Autenticador, Directorio\nValidadorJWT · ConIntrospeccion"];
+    storage [label="storage\n«interface» Store\nMemoria · Archivo (embebe *Memoria)"];
+    domain [label="domain\nUsuario · Mensaje · Canal\nreglas de validación y acceso", fillcolor="#E6F2E6", color="#3C7A3C"];
+    config [label="config\nConfig · Cargar()"];
+    metrics [label="metrics\nRecolector · Registro"]; }
+  web [label="web\ncliente HTML/JS incrustado"];
+  fastapi [label="FastAPI (auth-service)\nregistro · login · JWT · introspect", shape=component, fillcolor="#FFF4E0", color="#B07A1E"];
+  server -> config; server -> httpapi; server -> auth; server -> storage; server -> metrics; server -> web;
+  httpapi -> auth [label="usa interfaz"]; httpapi -> storage [label="usa interfaz"]; httpapi -> metrics; httpapi -> domain;
+  auth -> domain; storage -> domain;
+  auth -> fastapi [style=dashed, label="HTTPS /auth/introspect"];
+  httpapi -> fastapi [style=dashed, label="proxy /auth/*"];
+  client -> httpapi [style=dashed, label="HTTPS + JSON\n(IP:puerto configurable)"];
+}

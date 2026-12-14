@@ -1,0 +1,170 @@
+{
+  "depuracion": {
+    "registros_brutos": 2480,
+    "registros_validos": 2480,
+    "peticiones_fallidas": 0,
+    "registros_analizados": 2480,
+    "escenarios": [
+      "local-laboratorio"
+    ],
+    "niveles_concurrencia": [
+      1,
+      5,
+      10,
+      20
+    ]
+  },
+  "hipotesis": {
+    "normalidad_enviar_shapiro": {
+      "W": 0.279631838428797,
+      "p": 4.872285876992834e-48,
+      "conclusion": "No normal (p < 0.05): se usan pruebas no paramétricas"
+    },
+    "H1_enviar_bajo_umbral": {
+      "H0": "mediana(enviar) ≥ 300 ms",
+      "H1": "mediana(enviar) < 300 ms",
+      "prueba": "Wilcoxon de rangos con signo (una muestra, unilateral)",
+      "estadistico": 0.0,
+      "p": 6.9301899471840034e-133,
+      "p95": 7.06349999999998,
+      "IC95_p95_bootstrap": [
+        4.284399999999992,
+        11.182217499999997
+      ],
+      "decision": "Se rechaza H0",
+      "cumple_RNF01_p95": true
+    },
+    "H1_leer_bajo_umbral": {
+      "H0": "mediana(leer) ≥ 300 ms",
+      "H1": "mediana(leer) < 300 ms",
+      "prueba": "Wilcoxon de rangos con signo (una muestra, unilateral)",
+      "estadistico": 0.0,
+      "p": 6.926437343957597e-133,
+      "p95": 1.8335499999999976,
+      "IC95_p95_bootstrap": [
+        1.557,
+        2.396
+      ],
+      "decision": "Se rechaza H0",
+      "cumple_RNF01_p95": true
+    },
+    "H1_login_p95": {
+      "p95": 1831.4015,
+      "IC95_p95_bootstrap": [
+        1794.27745,
+        1849.133
+      ],
+      "umbral": 1000,
+      "cumple_RNF01_p95": false
+    },
+    "H2_concurrencia_enviar": {
+      "H0": "las distribuciones de 'enviar' son iguales en todos los niveles de concurrencia",
+      "prueba": "Kruskal-Wallis",
+      "H": 81.97182274427236,
+      "gl": 3,
+      "p": 1.1588349860619603e-17,
+      "epsilon2": 0.09921083259330699,
+      "spearman_rho": 0.2920738677573765,
+      "spearman_p": 3.376846489666189e-17,
+      "decision": "Se rechaza H0"
+    },
+    "H3_login_vs_enviar": {
+      "H1": "login > enviar",
+      "prueba": "Mann-Whitney U (unilateral)",
+      "U": 64000.0,
+      "p": 1.2790909605389755e-49,
+      "r_biserial": 1.0,
+      "razon_medianas": 1508.4083094555874,
+      "decision": "Se rechaza H0"
+    }
+  },
+  "disponibilidad": [
+    {
+      "servicio": "auth-fastapi",
+      "sondeos": 180,
+      "exitosos": 180,
+      "disponibilidad_%": 100.0,
+      "IC95_inf_%": 97.91045020783868,
+      "IC95_sup_%": 100.0,
+      "latencia_media_ms": 2.3067166666666665,
+      "duracion_min": 2.9837966333333332
+    },
+    {
+      "servicio": "chat-go",
+      "sondeos": 180,
+      "exitosos": 180,
+      "disponibilidad_%": 100.0,
+      "IC95_inf_%": 97.91045020783868,
+      "IC95_sup_%": 100.0,
+      "latencia_media_ms": 1.5790444444444443,
+      "duracion_min": 2.9838369333333334
+    }
+  ],
+  "sus": "Pendiente: no existe research/data/encuesta_sus.csv (aplicar el instrumento a usuarios reales).",
+  "descriptivos_operacion": [
+    {
+      "operacion": "Health (red)",
+      "n": 800,
+      "media": 0.30588375,
+      "mediana": 0.16,
+      "desv_est": 0.5941048231685024,
+      "cv_%": 194.22568971660064,
+      "min": 0.065,
+      "q1": 0.118,
+      "q3": 0.247,
+      "p95": 0.8653499999999996,
+      "max": 7.7,
+      "asimetria": 6.736378357224772,
+      "IC95_media_inf": 0.26465268546176746,
+      "IC95_media_sup": 0.34711481453823256
+    },
+    {
+      "operacion": "Enviar mensaje",
+      "n": 800,
+      "media": 1.5852362500000001,
+      "mediana": 0.349,
+      "desv_est": 4.927903342409031,
+      "cv_%": 310.8623930602792,
+      "min": 0.18,
+      "q1": 0.28774999999999995,
+      "q3": 0.61625,
+      "p95": 7.06349999999998,
+      "max": 59.099,
+      "asimetria": 6.596079545707072,
+      "IC95_media_inf": 1.2432381836227289,
+      "IC95_media_sup": 1.9272343163772714
+    },
+    {
+      "operacion": "Leer mensajes",
+      "n": 800,
+      "media": 0.58321625,
+      "mediana": 0.351,
+      "desv_est": 0.6610996543087104,
+      "cv_%": 113.35412110151431,
+      "min": 0.162,
+      "q1": 0.3,
+      "q3": 0.52825,
+      "p95": 1.8335499999999976,
+      "max": 5.117,
+      "asimetria": 3.7736213039795485,
+      "IC95_media_inf": 0.5373357227764823,
+      "IC95_media_sup": 0.6290967772235176
+    },
+    {
+      "operacion": "Login (Argon2id)",
+      "n": 80,
+      "media": 745.2512125000001,
+      "mediana": 526.4345,
+      "desv_est": 617.5389157093346,
+      "cv_%": 82.86318832514942,
+      "min": 70.967,
+      "q1": 236.8595,
+      "q3": 1052.78625,
+      "p95": 1831.4015,
+      "max": 1851.639,
+      "asimetria": 0.6459909158795721,
+      "IC95_media_inf": 607.824658727101,
+      "IC95_media_sup": 882.6777662728991
+    }
+  ]
+}
