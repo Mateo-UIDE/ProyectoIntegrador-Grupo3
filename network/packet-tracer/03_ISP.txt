@@ -1,0 +1,29 @@
+! =====================================================================
+!  ISP (Cisco 2911 NUEVO) – simula al proveedor de Internet de ambas sedes
+!  Conexiones: G0/0 -> R-MATRIZ G0/1 | G0/1 -> R-SUCURSAL G0/1 |
+!              G0/2 -> Switch-PT "INTERNET" -> Server-PT WEB-INTERNET
+!  El ISP NO conoce las redes 10.10.0.0/16: solo ve las IP públicas (NAT).
+! =====================================================================
+enable
+configure terminal
+hostname ISP
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description Cliente Matriz
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/1
+ description Cliente Sucursal
+ ip address 203.0.113.5 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/2
+ description "Internet" simulado
+ ip address 198.51.100.1 255.255.255.0
+ no shutdown
+end
+write memory
+
+! Server-PT WEB-INTERNET: IP 198.51.100.10 /24, gateway 198.51.100.1
+!   Services > DNS: ON, registro A  www.internet.ec -> 198.51.100.10
+!   Services > HTTP/HTTPS: ON
+!   Services > NTP: ON (es la hora de referencia de routers y switches)

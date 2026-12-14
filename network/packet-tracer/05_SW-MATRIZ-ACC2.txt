@@ -1,0 +1,124 @@
+! =====================================================================
+!  SW-MATRIZ-ACC2 (2960-24TT NUEVO) – servidores y gestión
+!  Puertos: Fa0/1 SRV-CHAT (10.10.0.194), Fa0/2 SRV-AUTH (10.10.0.195)  VLAN 30
+!           Fa0/3 PC-GESTION (10.10.0.230)                               VLAN 99
+!           Fa0/23-24 EtherChannel Po1 -> SW-MATRIZ-ACC1
+!           G0/2 trunk redundante -> SW-MATRIZ-ACC1 G0/2
+! =====================================================================
+enable
+configure terminal
+hostname SW-MATRIZ-ACC2
+no ip domain-lookup
+ip domain-name gta1.local
+! Mismas credenciales que los equipos de la Fase 2 (se pegan ya cifradas, tipo 5)
+enable secret 5 $1$mERr$3MegI3HbSGTn9Ml3OwxEO.
+username admin privilege 15 secret 5 $1$mERr$XYDwSyuUvDAfLyETC7.dz0
+service password-encryption
+banner motd #Acceso restringido a personal autorizado#
+
+vlan 10
+ name ADMINISTRACION
+vlan 20
+ name DESARROLLO
+vlan 30
+ name SERVIDORES
+vlan 99
+ name GESTION
+vlan 999
+ name NATIVA-SIN-USO
+exit
+
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,20,30,99 priority 8192
+
+interface range FastEthernet0/1 - 2
+ description Servidores ChatCorp
+ switchport mode access
+ switchport access vlan 30
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface FastEthernet0/3
+ description PC-GESTION
+ switchport mode access
+ switchport access vlan 99
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface range FastEthernet0/4 - 22
+ description SIN USO
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+exit
+
+interface range FastEthernet0/23 - 24
+ description EtherChannel Po1 -> SW-MATRIZ-ACC1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport nonegotiate
+ channel-group 1 mode active
+ no shutdown
+interface Port-channel1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport nonegotiate
+interface GigabitEthernet0/2
+ description TRUNK REDUNDANTE -> SW-MATRIZ-ACC1 G0/2
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport nonegotiate
+ no shutdown
+interface GigabitEthernet0/1
+ description SIN USO
+ shutdown
+exit
+
+interface Vlan1
+ no ip address
+ shutdown
+interface Vlan99
+ ip address 10.10.0.227 255.255.255.240
+ no shutdown
+exit
+ip default-gateway 10.10.0.225
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+access-list 10 permit 10.10.0.224 0.0.0.15
+access-list 10 permit 10.10.2.192 0.0.0.15
+access-list 10 permit 10.10.0.0 0.0.0.127
+line con 0
+ login local
+line vty 0 15
+ login local
+ transport input ssh
+ access-class 10 in
+exit
+! --- Hora y registros (iguales en los 4 switches) ------------------------
+clock timezone ECT -5 0
+service timestamps log datetime msec localtime show-timezone
+ntp server 198.51.100.10
+logging host 10.10.0.195
+logging trap informational
+! --- DHCP snooping: solo los puertos hacia el router pueden entregar IP ---
+! (un equipo que se haga pasar por servidor DHCP en un puerto de usuario queda bloqueado)
+ip dhcp snooping
+ip dhcp snooping vlan 10,20
+no ip dhcp snooping information option
+interface GigabitEthernet0/2
+ ip dhcp snooping trust
+interface Port-channel1
+ ip dhcp snooping trust
+exit
+
+end
+write memory

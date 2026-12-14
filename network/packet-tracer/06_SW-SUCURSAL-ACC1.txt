@@ -1,0 +1,116 @@
+! =====================================================================
+!  SW-SUCURSAL-ACC1 (2960) – raíz RSTP de la Sucursal
+!  Puertos: Fa0/1 PC-S2, Fa0/2 PC-S1 (VLAN 40)
+!           Fa0/3 LAPTOP-S1 -> pasa a VLAN 50 (renombrar LAPTOP-INVITADO)
+!           Fa0/23-24 EtherChannel Po1 -> SW-SUCURSAL-ACC2
+!           G0/1 trunk -> R-SUCURSAL G0/0 | G0/2 trunk redundante -> ACC2 G0/2
+! =====================================================================
+enable
+configure terminal
+
+vlan 40
+ name OPERACIONES
+vlan 50
+ name INVITADOS
+vlan 99
+ name GESTION
+vlan 999
+ name NATIVA-SIN-USO
+exit
+
+spanning-tree mode rapid-pvst
+spanning-tree vlan 40,50,99 priority 4096
+
+interface range FastEthernet0/1 - 2
+ description Operaciones
+ switchport mode access
+ switchport access vlan 40
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+interface FastEthernet0/3
+ description Invitados (simula el AP Wi-Fi de invitados)
+ switchport mode access
+ switchport access vlan 50
+ switchport nonegotiate
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+exit
+
+interface range FastEthernet0/23 - 24
+ description EtherChannel Po1 -> SW-SUCURSAL-ACC2
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 40,50,99
+ switchport nonegotiate
+ channel-group 1 mode active
+ no shutdown
+interface Port-channel1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 40,50,99
+ switchport nonegotiate
+interface GigabitEthernet0/1
+ description TRUNK -> R-SUCURSAL G0/0
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 40,50,99
+ switchport nonegotiate
+ no shutdown
+interface GigabitEthernet0/2
+ description TRUNK REDUNDANTE -> SW-SUCURSAL-ACC2 G0/2
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 40,50,99
+ switchport nonegotiate
+ no shutdown
+exit
+
+interface Vlan1
+ no ip address
+ shutdown
+interface Vlan99
+ ip address 10.10.2.194 255.255.255.240
+ no shutdown
+exit
+ip default-gateway 10.10.2.193
+access-list 10 permit 10.10.0.224 0.0.0.15
+access-list 10 permit 10.10.2.192 0.0.0.15
+access-list 10 permit 10.10.0.0 0.0.0.127
+line vty 0 15
+ access-class 10 in
+exit
+! --- Hora y registros (iguales en los 4 switches) ------------------------
+clock timezone ECT -5 0
+service timestamps log datetime msec localtime show-timezone
+ntp server 198.51.100.10
+logging host 10.10.0.195
+logging trap informational
+! --- DHCP snooping: solo los puertos hacia el router pueden entregar IP ---
+! (un equipo que se haga pasar por servidor DHCP en un puerto de usuario queda bloqueado)
+ip dhcp snooping
+ip dhcp snooping vlan 40,50
+no ip dhcp snooping information option
+interface GigabitEthernet0/1
+ ip dhcp snooping trust
+interface GigabitEthernet0/2
+ ip dhcp snooping trust
+interface Port-channel1
+ ip dhcp snooping trust
+exit
+! --- Puertos sin uso: apagados y en la VLAN 999 (no en la VLAN 1) ---------
+interface range FastEthernet0/4 - 22
+ description SIN USO
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+exit
+
+end
+write memory

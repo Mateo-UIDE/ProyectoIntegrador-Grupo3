@@ -1,0 +1,56 @@
+# /etc/config/dhcp – pi-matriz (dnsmasq)
+config dnsmasq
+	option domainneeded '1'
+	option localise_queries '1'
+	option rebind_protection '1'
+	option local '/gta1.local/'
+	option domain 'gta1.local'
+	option expandhosts '1'
+	option authoritative '1'
+	option readethers '1'
+	option leasefile '/tmp/dhcp.leases'
+
+# VLAN 10: .11 a .126 (las .2 a .10 quedan para equipos fijos)
+config dhcp 'admin'
+	option interface 'admin'
+	option start '11'
+	option limit '116'
+	option leasetime '12h'
+
+# VLAN 20: 10.10.0.139 a .190 (start se cuenta desde la red .128)
+config dhcp 'dev'
+	option interface 'dev'
+	option start '11'
+	option limit '52'
+	option leasetime '12h'
+
+config dhcp 'servers'
+	option interface 'servers'
+	option ignore '1'
+
+config dhcp 'mgmt'
+	option interface 'mgmt'
+	option ignore '1'
+
+config dhcp 'wanlink'
+	option interface 'wanlink'
+	option ignore '1'
+
+config dhcp 'wan'
+	option interface 'wan'
+	option ignore '1'
+
+# Reserva DHCP para la impresora (sustituye la IP estática de Packet Tracer).
+# Reemplace la MAC por la real.
+config host
+	option name 'imp-m1'
+	option mac '00:00:00:00:00:00'
+	option ip '10.10.0.5'
+
+# Nombres internos
+config domain
+	option name 'chatcorp'
+	option ip '10.10.0.194'
+config domain
+	option name 'auth'
+	option ip '10.10.0.195'

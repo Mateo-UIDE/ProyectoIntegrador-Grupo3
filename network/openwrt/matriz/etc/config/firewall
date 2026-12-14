@@ -1,0 +1,232 @@
+# /etc/config/firewall – pi-matriz (firewall4 / nftables)
+# Política por defecto: todo lo que no esté permitido explícitamente se rechaza.
+# El tráfico de respuesta (established/related) lo acepta fw4 automáticamente.
+
+config defaults
+	option syn_flood '1'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option drop_invalid '1'
+
+# ----------------------------- Zonas ---------------------------------
+config zone
+	option name 'admin'
+	list network 'admin'
+	option input 'ACCEPT'        # TI administra el router desde aquí
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+config zone
+	option name 'dev'
+	list network 'dev'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+config zone
+	option name 'servers'
+	list network 'servers'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+config zone
+	option name 'mgmt'
+	list network 'mgmt'
+	option input 'ACCEPT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+config zone
+	option name 'wanlink'
+	list network 'wanlink'
+	#list network 'wanlink2'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+config zone
+	option name 'wan'
+	list network 'wan'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option masq '1'              # NAT (PAT) hacia Internet
+	option mtu_fix '1'
+
+# ------------------------- Reenvíos permitidos -------------------------
+# Usuarios corporativos entre sí y hacia la otra sede
+config forwarding
+	option src 'admin'
+	option dest 'dev'
+config forwarding
+	option src 'dev'
+	option dest 'admin'
+config forwarding
+	option src 'admin'
+	option dest 'wanlink'
+config forwarding
+	option src 'dev'
+	option dest 'wanlink'
+config forwarding
+	option src 'servers'
+	option dest 'wanlink'
+config forwarding
+	option src 'mgmt'
+	option dest 'wanlink'
+# Gestión llega a todo
+config forwarding
+	option src 'mgmt'
+	option dest 'admin'
+config forwarding
+	option src 'mgmt'
+	option dest 'dev'
+config forwarding
+	option src 'mgmt'
+	option dest 'servers'
+# Salida a Internet (NAT): todas las zonas internas y la otra sede (respaldo)
+config forwarding
+	option src 'admin'
+	option dest 'wan'
+config forwarding
+	option src 'dev'
+	option dest 'wan'
+config forwarding
+	option src 'servers'
+	option dest 'wan'
+config forwarding
+	option src 'mgmt'
+	option dest 'wan'
+config forwarding
+	option src 'wanlink'
+	option dest 'wan'
+
+# ------------------------------ Reglas ---------------------------------
+# Defensa en profundidad: la red de invitados de la sucursal nunca entra.
+config rule
+	option name 'Bloquear-invitados-sucursal'
+	option src 'wanlink'
+	option src_ip '10.10.2.128/26'
+	option dest '*'
+	option target 'DROP'
+
+# Desde la sucursal: solo hacia la red operativa y de gestión de la matriz
+config rule
+	option name 'Sucursal-a-Admin-Dev'
+	option src 'wanlink'
+	option src_ip '10.10.2.0/25'
+	option dest 'admin'
+	option target 'ACCEPT'
+config rule
+	option name 'Sucursal-a-Dev'
+	option src 'wanlink'
+	option src_ip '10.10.2.0/25'
+	option dest 'dev'
+	option target 'ACCEPT'
+config rule
+	option name 'Gestion-sucursal-a-matriz'
+	option src 'wanlink'
+	option src_ip '10.10.2.192/28'
+	option dest '*'
+	option target 'ACCEPT'
+
+# Registros (syslog) de pi-sucursal hacia SRV-AUTH
+config rule
+	option name 'Syslog-pi-sucursal'
+	option src 'wanlink'
+	option src_ip '10.10.255.2'
+	option dest 'servers'
+	option dest_ip '10.10.0.195'
+	option proto 'udp'
+	option dest_port '514'
+	option target 'ACCEPT'
+
+# Aplicación ChatCorp: solo HTTPS 9443 y la redirección 9080 del servidor Go
+config rule
+	option name 'ChatCorp-desde-admin'
+	option src 'admin'
+	option dest 'servers'
+	option dest_ip '10.10.0.194'
+	option proto 'tcp'
+	list dest_port '9443'
+	list dest_port '9080'
+	option target 'ACCEPT'
+config rule
+	option name 'ChatCorp-desde-dev'
+	option src 'dev'
+	option dest 'servers'
+	option dest_ip '10.10.0.194'
+	option proto 'tcp'
+	list dest_port '9443'
+	list dest_port '9080'
+	option target 'ACCEPT'
+config rule
+	option name 'ChatCorp-desde-sucursal'
+	option src 'wanlink'
+	option src_ip '10.10.2.0/25'
+	option dest 'servers'
+	option dest_ip '10.10.0.194'
+	option proto 'tcp'
+	list dest_port '9443'
+	list dest_port '9080'
+	option target 'ACCEPT'
+
+# Ping de diagnóstico hacia servidores (redes corporativas)
+config rule
+	option name 'ICMP-a-servidores'
+	option src '*'
+	option dest 'servers'
+	option proto 'icmp'
+	option icmp_type 'echo-request'
+	option target 'ACCEPT'
+
+# Administración (TI) -> gestión: SSH y ping
+config rule
+	option name 'Admin-a-gestion'
+	option src 'admin'
+	option dest 'mgmt'
+	option proto 'tcp icmp'
+	option dest_port '22'
+	option target 'ACCEPT'
+
+# Servicios del propio router para zonas sin input ACCEPT
+config rule
+	option name 'DHCP-dev'
+	option src 'dev'
+	option proto 'udp'
+	option dest_port '67-68'
+	option target 'ACCEPT'
+config rule
+	option name 'DNS-dev'
+	option src 'dev'
+	option proto 'tcp udp'
+	option dest_port '53'
+	option target 'ACCEPT'
+config rule
+	option name 'DNS-servers'
+	option src 'servers'
+	option proto 'tcp udp'
+	option dest_port '53'
+	option target 'ACCEPT'
+config rule
+	option name 'ICMP-router'
+	option src '*'
+	option proto 'icmp'
+	option icmp_type 'echo-request'
+	option target 'ACCEPT'
+
+# OSPF (protocolo IP 89) solo por el enlace entre sedes
+config rule
+	option name 'OSPF-entre-sedes'
+	option src 'wanlink'
+	option proto 'ospf'
+	option target 'ACCEPT'
+
+config rule
+	option name 'DHCP-renew-wan'
+	option src 'wan'
+	option proto 'udp'
+	option dest_port '68'
+	option target 'ACCEPT'
+	option family 'ipv4'

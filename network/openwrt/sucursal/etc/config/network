@@ -1,0 +1,62 @@
+# /etc/config/network – Raspberry Pi 4 "pi-sucursal" (OpenWrt 23.05 / 24.10)
+# eth0  = trunk 802.1Q hacia SW-SUCURSAL-ACC1 G0/1
+# eth1  = adaptador USB-Ethernet -> enlace con pi-matriz eth1
+# wlan0 = cliente Wi-Fi -> Internet propio de la sucursal
+
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config device
+	option type '8021q'
+	option ifname 'eth0'
+	option vid '40'
+	option name 'eth0.40'
+
+config device
+	option type '8021q'
+	option ifname 'eth0'
+	option vid '50'
+	option name 'eth0.50'
+
+config device
+	option type '8021q'
+	option ifname 'eth0'
+	option vid '99'
+	option name 'eth0.99'
+
+config interface 'oper'
+	option device 'eth0.40'
+	option proto 'static'
+	option ipaddr '10.10.2.1'
+	option netmask '255.255.255.128'
+
+config interface 'guest'
+	option device 'eth0.50'
+	option proto 'static'
+	option ipaddr '10.10.2.129'
+	option netmask '255.255.255.192'
+
+config interface 'mgmt'
+	option device 'eth0.99'
+	option proto 'static'
+	option ipaddr '10.10.2.193'
+	option netmask '255.255.255.240'
+
+config interface 'wanlink'
+	option device 'eth1'
+	option proto 'static'
+	option ipaddr '10.10.255.2'
+	option netmask '255.255.255.252'
+
+#config interface 'wanlink2'
+#	option device 'eth2'
+#	option proto 'static'
+#	option ipaddr '10.10.255.6'
+#	option netmask '255.255.255.252'
+
+config interface 'wan'
+	option proto 'dhcp'
+	option peerdns '1'

@@ -1,0 +1,139 @@
+! =====================================================================
+!  R-SUCURSAL (Cisco 2911) – configuración final (Fase 5)
+!  Pegar en: enable -> configure terminal
+! =====================================================================
+
+! --- 0. Hora, registros y servicios innecesarios -------------------------
+! Sin hora correcta, los registros de auditoría y las alertas quedan con fechas falsas.
+clock timezone ECT -5 0
+service timestamps log datetime msec localtime show-timezone
+service timestamps debug datetime msec localtime
+ntp server 198.51.100.10
+logging host 10.10.0.195
+logging trap informational
+logging buffered 16384
+no ip http server
+no ip http secure-server
+
+! --- 1. Quitar lo provisional de la Fase 2 -----------------------------
+no ip route 10.10.0.0 255.255.254.0 10.10.255.1
+interface GigabitEthernet0/0
+ no ip address
+ description TRUNK 802.1Q -> SW-SUCURSAL-ACC1 G0/1 (Router-on-a-Stick)
+ no shutdown
+exit
+
+! --- 2. Router-on-a-Stick ----------------------------------------------
+interface GigabitEthernet0/0.40
+ description VLAN 40 OPERACIONES
+ encapsulation dot1Q 40
+ ip address 10.10.2.1 255.255.255.128
+ ip nat inside
+interface GigabitEthernet0/0.50
+ description VLAN 50 INVITADOS WI-FI
+ encapsulation dot1Q 50
+ ip address 10.10.2.129 255.255.255.192
+ ip nat inside
+interface GigabitEthernet0/0.99
+ description VLAN 99 GESTION
+ encapsulation dot1Q 99
+ ip address 10.10.2.193 255.255.255.240
+exit
+
+! --- 3. DHCP -----------------------------------------------------------
+ip dhcp excluded-address 10.10.2.129 10.10.2.138
+ip dhcp pool SUCURSAL-OPER
+ dns-server 198.51.100.10
+ip dhcp pool SUCURSAL-INVITADOS
+ network 10.10.2.128 255.255.255.192
+ default-router 10.10.2.129
+ dns-server 198.51.100.10
+exit
+
+! --- 4. Enlaces WAN ----------------------------------------------------
+interface Serial0/3/0
+ description WAN PRINCIPAL -> R-MATRIZ S0/3/0
+ ip address 10.10.255.2 255.255.255.252
+ ip ospf cost 10
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 CambiarOspf26
+ ip nat inside
+ no shutdown
+interface Serial0/3/1
+ description WAN RESPALDO -> R-MATRIZ S0/3/1
+ ip address 10.10.255.6 255.255.255.252
+ ip ospf cost 100
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 CambiarOspf26
+ ip nat inside
+ no shutdown
+exit
+
+! --- 5. Internet propio de la Sucursal + NAT (PAT) ---------------------
+interface GigabitEthernet0/1
+ description INTERNET -> ISP G0/1
+ ip address 203.0.113.6 255.255.255.252
+ ip nat outside
+ no cdp enable
+ no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 203.0.113.5
+access-list 1 permit 10.10.0.0 0.0.255.255
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+
+! --- 6. OSPF área 0 ----------------------------------------------------
+router ospf 1
+ router-id 2.2.2.2
+ log-adjacency-changes
+ network 10.10.2.0 0.0.0.127 area 0
+ network 10.10.2.128 0.0.0.63 area 0
+ network 10.10.2.192 0.0.0.15 area 0
+ network 10.10.255.0 0.0.0.3 area 0
+ network 10.10.255.4 0.0.0.3 area 0
+ passive-interface GigabitEthernet0/0.40
+ passive-interface GigabitEthernet0/0.50
+ passive-interface GigabitEthernet0/0.99
+ default-information originate
+exit
+
+! --- 7. Firewall (ACL) -------------------------------------------------
+! 7.1 Invitados: solo Internet, nunca la red corporativa
+ip access-list extended INVITADOS-ENTRADA
+ remark DHCP de invitados hacia el router
+ permit udp any any eq bootps
+ remark Bloqueo total hacia la red corporativa 10.10.0.0/16
+ deny ip 10.10.2.128 0.0.0.63 10.10.0.0 0.0.255.255
+ permit ip 10.10.2.128 0.0.0.63 any
+ deny ip any any
+exit
+interface GigabitEthernet0/0.50
+ ip access-group INVITADOS-ENTRADA in
+exit
+
+! 7.2 Gestión de la sucursal: solo desde Administración (Matriz) y gestión
+ip access-list extended GESTION-ENTRADA
+ permit tcp 10.10.0.0 0.0.0.127 10.10.2.192 0.0.0.15 eq 22
+ permit icmp 10.10.0.0 0.0.0.127 10.10.2.192 0.0.0.15 echo
+ permit tcp 10.10.0.224 0.0.0.15 10.10.2.192 0.0.0.15 eq 22
+ remark Respuestas NTP para los switches
+ permit udp host 198.51.100.10 eq ntp 10.10.2.192 0.0.0.15
+ permit icmp any 10.10.2.192 0.0.0.15 echo-reply
+ permit tcp any 10.10.2.192 0.0.0.15 established
+ deny ip any any
+exit
+interface GigabitEthernet0/0.99
+ ip access-group GESTION-ENTRADA out
+exit
+
+! 7.3 VTY
+access-list 10 permit 10.10.0.224 0.0.0.15
+access-list 10 permit 10.10.2.192 0.0.0.15
+access-list 10 permit 10.10.0.0 0.0.0.127
+line vty 0 4
+ access-class 10 in
+ exec-timeout 10 0
+exit
+login block-for 120 attempts 3 within 60
+
+end
+write memory

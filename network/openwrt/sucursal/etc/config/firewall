@@ -1,0 +1,141 @@
+# /etc/config/firewall – pi-sucursal (firewall4 / nftables)
+
+config defaults
+	option syn_flood '1'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option drop_invalid '1'
+
+config zone
+	option name 'oper'
+	list network 'oper'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+# Invitados: aislados de todo lo corporativo, solo Internet
+config zone
+	option name 'guest'
+	list network 'guest'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+config zone
+	option name 'mgmt'
+	list network 'mgmt'
+	option input 'ACCEPT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+config zone
+	option name 'wanlink'
+	list network 'wanlink'
+	#list network 'wanlink2'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+
+config zone
+	option name 'wan'
+	list network 'wan'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option masq '1'
+	option mtu_fix '1'
+
+# Operaciones -> Matriz e Internet
+config forwarding
+	option src 'oper'
+	option dest 'wanlink'
+config forwarding
+	option src 'oper'
+	option dest 'wan'
+# Invitados -> SOLO Internet (no hay forwarding hacia oper, mgmt ni wanlink)
+config forwarding
+	option src 'guest'
+	option dest 'wan'
+# Gestión
+config forwarding
+	option src 'mgmt'
+	option dest 'oper'
+config forwarding
+	option src 'mgmt'
+	option dest 'wanlink'
+config forwarding
+	option src 'mgmt'
+	option dest 'wan'
+# Respaldo de Internet para la Matriz
+config forwarding
+	option src 'wanlink'
+	option dest 'wan'
+
+# Desde la Matriz: redes corporativas hacia Operaciones
+config rule
+	option name 'Matriz-a-operaciones'
+	option src 'wanlink'
+	option src_ip '10.10.0.0/24'
+	option dest 'oper'
+	option target 'ACCEPT'
+# Desde la Matriz: Administración (TI) y gestión hacia gestión de la sucursal
+config rule
+	option name 'TI-matriz-a-gestion'
+	option src 'wanlink'
+	list src_ip '10.10.0.0/25'
+	list src_ip '10.10.0.224/28'
+	option dest 'mgmt'
+	option proto 'tcp icmp'
+	option dest_port '22'
+	option target 'ACCEPT'
+
+# Servicios del router
+config rule
+	option name 'DHCP-oper'
+	option src 'oper'
+	option proto 'udp'
+	option dest_port '67-68'
+	option target 'ACCEPT'
+config rule
+	option name 'DNS-oper'
+	option src 'oper'
+	option proto 'tcp udp'
+	option dest_port '53'
+	option target 'ACCEPT'
+config rule
+	option name 'DHCP-invitados'
+	option src 'guest'
+	option proto 'udp'
+	option dest_port '67-68'
+	option target 'ACCEPT'
+config rule
+	option name 'DNS-invitados'
+	option src 'guest'
+	option proto 'tcp udp'
+	option dest_port '53'
+	option target 'ACCEPT'
+config rule
+	option name 'ICMP-router-oper'
+	option src 'oper'
+	option proto 'icmp'
+	option icmp_type 'echo-request'
+	option target 'ACCEPT'
+config rule
+	option name 'OSPF-entre-sedes'
+	option src 'wanlink'
+	option proto 'ospf'
+	option target 'ACCEPT'
+config rule
+	option name 'ICMP-wanlink'
+	option src 'wanlink'
+	option proto 'icmp'
+	option icmp_type 'echo-request'
+	option target 'ACCEPT'
+config rule
+	option name 'DHCP-renew-wan'
+	option src 'wan'
+	option proto 'udp'
+	option dest_port '68'
+	option target 'ACCEPT'
+	option family 'ipv4'

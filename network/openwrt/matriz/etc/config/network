@@ -1,0 +1,79 @@
+# /etc/config/network – Raspberry Pi 4 "pi-matriz" (OpenWrt 23.05 / 24.10)
+# eth0  = puerto integrado -> trunk 802.1Q hacia SW-MATRIZ-ACC1 G0/1 (Router-on-a-Stick)
+# eth1  = adaptador USB-Ethernet -> enlace entre sedes (pi-sucursal eth1)
+# wlan0 = Wi-Fi integrado en modo cliente -> Internet del laboratorio (ver wireless)
+# Gestión de emergencia: conecte un PC a la VLAN 99 (10.10.0.224/28).
+
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+# ---------- Subinterfaces 802.1Q (equivalente a g0/0.X en Cisco) ----------
+config device
+	option type '8021q'
+	option ifname 'eth0'
+	option vid '10'
+	option name 'eth0.10'
+
+config device
+	option type '8021q'
+	option ifname 'eth0'
+	option vid '20'
+	option name 'eth0.20'
+
+config device
+	option type '8021q'
+	option ifname 'eth0'
+	option vid '30'
+	option name 'eth0.30'
+
+config device
+	option type '8021q'
+	option ifname 'eth0'
+	option vid '99'
+	option name 'eth0.99'
+
+config interface 'admin'
+	option device 'eth0.10'
+	option proto 'static'
+	option ipaddr '10.10.0.1'
+	option netmask '255.255.255.128'
+
+config interface 'dev'
+	option device 'eth0.20'
+	option proto 'static'
+	option ipaddr '10.10.0.129'
+	option netmask '255.255.255.192'
+
+config interface 'servers'
+	option device 'eth0.30'
+	option proto 'static'
+	option ipaddr '10.10.0.193'
+	option netmask '255.255.255.224'
+
+config interface 'mgmt'
+	option device 'eth0.99'
+	option proto 'static'
+	option ipaddr '10.10.0.225'
+	option netmask '255.255.255.240'
+
+# ---------- Enlace entre sedes (OSPF) ----------
+config interface 'wanlink'
+	option device 'eth1'
+	option proto 'static'
+	option ipaddr '10.10.255.1'
+	option netmask '255.255.255.252'
+
+# Enlace de respaldo: solo si hay un segundo adaptador USB (eth2).
+#config interface 'wanlink2'
+#	option device 'eth2'
+#	option proto 'static'
+#	option ipaddr '10.10.255.5'
+#	option netmask '255.255.255.252'
+
+# ---------- Internet propio de la sede ----------
+config interface 'wan'
+	option proto 'dhcp'
+	option peerdns '1'

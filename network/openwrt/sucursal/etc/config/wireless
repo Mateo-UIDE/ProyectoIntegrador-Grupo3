@@ -1,0 +1,18 @@
+# /etc/config/wireless – pi-sucursal: Wi-Fi integrado en modo CLIENTE para salir a Internet.
+# Cambie ssid y key por los de la red del laboratorio (o un hotspot).
+# Si el laboratorio da Internet por cable, use un tercer adaptador o una VLAN y quite esto.
+config wifi-device 'radio0'
+	option type 'mac80211'
+	option path 'platform/soc/fe300000.mmcnr/mmc_host/mmc1/mmc1:0001/mmc1:0001:1'
+	option channel 'auto'
+	option band '2g'
+	option htmode 'HT20'
+	option country 'EC'
+
+config wifi-iface 'wan_sta'
+	option device 'radio0'
+	option network 'wan'
+	option mode 'sta'
+	option ssid 'RED-DEL-LABORATORIO'
+	option encryption 'psk2'
+	option key 'CAMBIAR'

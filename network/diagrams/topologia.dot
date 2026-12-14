@@ -1,0 +1,46 @@
+// Topología física y lógica final – ChatCorp (generar: dot -Tpng -Gdpi=170 topologia.dot -o topologia.png)
+graph topologia {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.55, bgcolor="white", pad=0.3,
+         label="Figura. Topología final ChatCorp – Matriz (Quito) y Sucursal (Sangolquí), bloque 10.10.0.0/16", labelloc=b];
+  node  [fontname="Helvetica", fontsize=9, shape=box, style="rounded,filled", color="#9aa5b1", fillcolor="#ffffff"];
+  edge  [fontname="Helvetica", fontsize=8, color="#5b6570"];
+
+  isp  [label="ISP\n203.0.113.1 / .5\n(Internet simulado 198.51.100.0/24)", fillcolor="#eef1f4"];
+  web  [label="WEB-INTERNET\n198.51.100.10 (DNS/HTTP)", fillcolor="#eef1f4"];
+  isp -- web;
+
+  subgraph cluster_m {
+    label="SEDE MATRIZ – 10.10.0.0/23"; style="rounded"; color="#257de0"; fontcolor="#1757ac";
+    rm   [label="R-MATRIZ (2911)  |  pi-matriz (OpenWrt)\nRouter-on-a-Stick · OSPF RID 1.1.1.1\nDHCP · NAT · ACL", fillcolor="#dcebfb"];
+    sm1  [label="SW-MATRIZ-ACC1 (2960)\nRaíz RSTP (prio 4096)\nVLAN 99: 10.10.0.226"];
+    sm2  [label="SW-MATRIZ-ACC2 (2960)\nVLAN 99: 10.10.0.227"];
+    v10  [label="VLAN 10 Administración\n10.10.0.0/25 · PC-M1, PC-M2, IMP-M1 (.5)", shape=note];
+    v20  [label="VLAN 20 Desarrollo\n10.10.0.128/26 · PC-DEV1", shape=note];
+    v30  [label="VLAN 30 Servidores 10.10.0.192/27\nSRV-CHAT Go .194 (HTTPS 9443)\nSRV-AUTH FastAPI .195 (HTTPS 8443)", shape=note, fillcolor="#fff4e5"];
+    v99m [label="VLAN 99 Gestión\n10.10.0.224/28 · PC-GESTION .230", shape=note];
+    rm -- sm1 [label="trunk 802.1Q\nnativa 999"];
+    sm1 -- sm2 [label="Po1 EtherChannel LACP\n(Fa0/23-24)", penwidth=3];
+    sm1 -- sm2 [label="G0/2 redundante\n(RSTP: Altn/BLK)", style=dashed];
+    sm1 -- v10; sm1 -- v20; sm2 -- v30; sm2 -- v99m;
+  }
+
+  subgraph cluster_s {
+    label="SEDE SUCURSAL – 10.10.2.0/23"; style="rounded"; color="#00b894"; fontcolor="#006b55";
+    rs   [label="R-SUCURSAL (2911)  |  pi-sucursal (OpenWrt)\nRouter-on-a-Stick · OSPF RID 2.2.2.2\nDHCP · NAT · ACL", fillcolor="#d9f5ee"];
+    ss1  [label="SW-SUCURSAL-ACC1 (2960)\nRaíz RSTP (prio 4096)\nVLAN 99: 10.10.2.194"];
+    ss2  [label="SW-SUCURSAL-ACC2 (2960)\nVLAN 99: 10.10.2.195"];
+    v40  [label="VLAN 40 Operaciones\n10.10.2.0/25 · PC-S1, PC-S2, PC-S3", shape=note];
+    v50  [label="VLAN 50 Invitados Wi-Fi\n10.10.2.128/26 · solo Internet", shape=note, fillcolor="#fde8e8"];
+    v99s [label="VLAN 99 Gestión\n10.10.2.192/28", shape=note];
+    rs -- ss1 [label="trunk 802.1Q\nnativa 999"];
+    ss1 -- ss2 [label="Po1 EtherChannel LACP", penwidth=3];
+    ss1 -- ss2 [label="G0/2 redundante", style=dashed];
+    ss1 -- v40; ss1 -- v50; ss2 -- v99s;
+  }
+
+  rm -- rs [label="WAN principal 10.10.255.0/30\nOSPF costo 10", penwidth=2.5, color="#1b1f24"];
+  rm -- rs [label="WAN respaldo 10.10.255.4/30\nOSPF costo 100", style=dashed, color="#1b1f24"];
+  isp -- rm [label="203.0.113.0/30\nNAT (PAT)"];
+  isp -- rs [label="203.0.113.4/30\nNAT (PAT)"];
+  {rank=same; rm; rs;}
+}
